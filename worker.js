@@ -19,7 +19,7 @@ function json(data, status = 200, extra = {}) {
 }
 
 function isAllowedForViewer(model, request) {
-  if (!model || model.status !== "public") return false;
+  if (!model || String(model.status ?? "").trim().toLowerCase() !== "public") return false;
   const cf = request.cf || {};
   const country = String(cf.country || "").toLowerCase();
   const region = String(cf.regionCode || "").toLowerCase();
