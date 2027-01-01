@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://live-stream-sexy-girls-world.icx755.workers.dev/sitemap.xml
