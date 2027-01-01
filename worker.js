@@ -88,7 +88,12 @@ export default {
     };
     if (staticFiles[url.pathname]) {
       const [body, contentType, cacheControl] = staticFiles[url.pathname];
-      return new Response(body, { headers: { "Content-Type": contentType, "Cache-Control": cacheControl || "public, max-age=3600" } });
+      const headers = {
+        "Content-Type": url.pathname === "/sitemap.xml" ? "application/xml; charset=utf-8" : contentType,
+        "Cache-Control": url.pathname === "/sitemap.xml" ? "no-store, max-age=0" : (cacheControl || "public, max-age=3600"),
+        "X-Content-Type-Options": "nosniff"
+      };
+      return new Response(body, { status: 200, headers });
     }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       return new Response(HOME_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
