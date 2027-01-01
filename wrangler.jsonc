@@ -3,6 +3,9 @@
   "name": "live-stream-sexy-girls-world",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "vars": {
+    "STRIPCASH_USER_ID": "1bf6f7f63cc8a75ea647c34077c1160bfe19d92df23bdc6413ccce109c813aa2"
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS"
