@@ -41,6 +41,39 @@ function isAllowedForViewer(model, request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/diagnostics") {
+      if (!env.STRIPCASH_API_KEY || !env.STRIPCASH_USER_ID) {
+        return json({ ok: false, apiKeyConfigured: !!env.STRIPCASH_API_KEY, userIdConfigured: !!env.STRIPCASH_USER_ID }, 500);
+      }
+      const upstream = new URL(API_URL);
+      upstream.searchParams.set("userId", env.STRIPCASH_USER_ID);
+      upstream.searchParams.set("tag", "girls");
+      try {
+        const response = await fetch(upstream.toString(), {
+          headers: { "Authorization": "Bearer " + env.STRIPCASH_API_KEY, "Accept": "application/json" }
+        });
+        const body = await response.json().catch(() => null);
+        const models = Array.isArray(body?.models) ? body.models : [];
+        const statuses = {};
+        for (const model of models) {
+          const key = String(model?.status ?? "(missing)");
+          statuses[key] = (statuses[key] || 0) + 1;
+        }
+        return json({
+          ok: response.ok,
+          upstreamStatus: response.status,
+          payloadKeys: body && typeof body === "object" ? Object.keys(body) : [],
+          modelsCount: models.length,
+          statusCounts: statuses,
+          publicCount: models.filter(m => String(m?.status ?? "").trim().toLowerCase() === "public").length,
+          usernameCount: models.filter(m => !!(m?.username || m?.modelName || m?.name || m?.nickname || m?.id)).length,
+          sampleFields: models[0] ? Object.keys(models[0]) : [],
+          error: response.ok ? undefined : (body?.message || body?.error || "Upstream API error")
+        });
+      } catch {
+        return json({ ok: false, error: "Could not reach Stripcash API" }, 502);
+      }
+    }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       return new Response(HOME_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
