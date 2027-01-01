@@ -34,10 +34,10 @@ function allowed(o){
 function normalize(raw){
   const name=pick(raw,["username","modelName","name","nickname","displayName"],"Creator");
   const id=pick(raw,["username","modelName","name","nickname","id"],"");
-  const image=pick(raw,["previewUrl","imageUrl","avatarUrl","snapshot","image","profileImage"],"");
-  const room=pick(raw,["roomUrl","profileUrl","url","link"],"");
-  const country=pick(raw,["country","countryName","location"],"");
-  const viewers=pick(raw,["viewers","viewersCount","users","numUsers"],"");
+  const image=pick(raw,["snapshotUrl","popularSnapshotUrl","verifiedPopularSnapshotUrl","previewUrlThumbSmall","avatarUrl","previewUrl","imageUrl","snapshot","image","profileImage"],"");
+  const room=pick(raw,["clickUrl","roomUrl","profileUrl","url","link"],"");
+  const country=pick(raw,["modelsCountry","country","countryName","location"],"");
+  const viewers=pick(raw,["viewersCount","viewers","users","numUsers"],"");
   const tags=pick(raw,["tags","categories","category"],[]);
   const tag=Array.isArray(tags)?(tags[0]||"Live"):String(tags||"Live");
   return {name,id,image,room,country,viewers,tag};
@@ -61,7 +61,7 @@ async function loadLive(){
   const payload=await response.json();
   const rows=Array.isArray(payload)?payload:(payload.models||payload.data||payload.results||[]);
   if(!Array.isArray(rows))throw new Error("Unexpected API response format");
-  items=rows.filter(x=>x&&typeof x==="object"&&allowed(x)).map(normalize).filter(x=>x.name!=="Creator"||x.id);
+  items=rows.filter(x=>x&&typeof x==="object"&&x.status==="public"&&allowed(x)).map(normalize).filter(x=>x.name!=="Creator"||x.id);
   render();
   message.textContent=items.length?items.length+" creators currently returned by the connected API. Listings are filtered for privacy.":"The API responded, but no eligible live creators were returned.";
   notice.querySelector("b").textContent=items.length?"Live directory connected":"No eligible live creators";
