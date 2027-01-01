@@ -16,15 +16,69 @@
 <main class="main"><header class="top"><input class="search" id="search" placeholder="⌕  Search creators..." aria-label="Search creators"><span class="status"><i></i> LIVE DIRECTORY</span></header>
 <section class="hero"><div><div class="eyebrow">YOUR FRONT ROW SEAT</div><h1>Discover the<br><em>live world.</em></h1><p>Find creators, explore live rooms and discover something new.</p><a class="cta" href="#rooms">Explore live rooms ↗</a></div><div class="orb">S<span style="color:#b88bff">W</span></div></section>
 <section id="rooms"><div class="heading"><div><div class="eyebrow">HAPPENING NOW</div><h2>Live <em>rooms</em></h2></div><div class="filters"><button class="filter active" data-cat="All">All</button><button class="filter" data-cat="Featured">Featured</button><button class="filter" data-cat="Chat">Chat</button><button class="filter" data-cat="International">International</button></div></div>
-<div class="notice">✦ <div><b>Preview mode</b><small>Creator cards are examples only. Official Stripchat listings will appear after an approved API connection is configured. No live streams are being represented as connected.</small></div></div><div class="grid" id="grid"></div></section>
+<div class="notice" id="apiNotice">✦ <div><b>Connecting to live directory…</b><small id="apiMessage">Fetching currently online creators from the secure site API. Only creators permitted by their privacy settings should be displayed.</small></div></div><div class="grid" id="grid"><div class="empty">Loading live creators…</div></div></section>
 <section class="banner" id="new"><div><div class="eyebrow">THE WORLD IS LIVE</div><h2>Find your next <em>favourite room.</em></h2></div><strong>SW</strong></section><footer><span>© 2027 LIVE STREAM SEXY GIRL'S WORLD</span><span>18+ ONLY · Respect creators · Browse responsibly</span></footer></main></div>
 <div class="overlay" id="overlay"><div class="panel"><div class="panel-head"><div><div class="eyebrow">CONTROL CENTER</div><h2>Admin preview</h2></div><button class="close" id="close">×</button></div><div class="warning">This is a visual demo only. It has no secure login and changes are not saved. Connect authentication and a database before public production use.</div><h3>Sample directory visibility</h3><div id="rows"></div><p style="font-size:11px;color:#aaa">Stripchat API: not connected. Do not add private API credentials to this page.</p></div></div>
 <script>
-const samples=[["Aurora Moon","Featured","International","2.4k","linear-gradient(135deg,#3c244a,#b05d83)","✧"],["Mila Rose","Chat","Chat","1.8k","linear-gradient(135deg,#382b58,#b56a9a)","♡"],["Luna Star","Featured","International","986","linear-gradient(135deg,#283c55,#9a6e9c)","✦"],["Nina Velvet","Chat","Chat","752","linear-gradient(135deg,#583047,#c77b83)","❋"],["Sofia Sky","International","International","1.1k","linear-gradient(135deg,#263d4c,#9a789a)","✺"],["Eva Bloom","Featured","Featured","643","linear-gradient(135deg,#4a2d3f,#b77d78)","❀"]];
-let category="All";let items=samples.map(s=>({s,enabled:true}));const grid=document.getElementById("grid");
-function render(){const q=document.getElementById("search").value.toLowerCase();const found=items.filter(x=>x.enabled&&(category==="All"||x.s[1]===category||x.s[2]===category)&&x.s[0].toLowerCase().includes(q));grid.innerHTML=found.length?found.map(x=>{const s=x.s;return '<article class="card"><div class="thumb" style="background:'+s[4]+'"><span class="live">SAMPLE</span><span class="viewers">◉ '+s[3]+'</span>'+s[5]+'</div><div class="info"><h3>'+s[0]+'</h3><p>Example creator · '+s[2]+'</p><div class="info-foot"><span class="tag">'+s[1]+'</span><button class="watch" type="button" onclick="alert(\'Live room links will be added after approved API access.\')">VIEW ROOM ↗</button></div></div></article>'}).join(""):'<div class="empty">No creators found. Try another search or category.</div>'}
-render();document.getElementById("search").addEventListener("input",render);
+let category="All";
+let items=[];
+const grid=document.getElementById("grid");
+const notice=document.getElementById("apiNotice");
+const message=document.getElementById("apiMessage");
+function pick(o,keys,fallback=""){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k]}return fallback}
+function allowed(o){
+  const flags=["isPrivate","private","isHidden","hidden","isOffline","offline","isDeleted","deleted","isBanned","banned","allowListing"];
+  for(const k of flags){if(o[k]===true && ["isPrivate","private","isHidden","hidden","isOffline","offline","isDeleted","deleted","isBanned","banned"].includes(k))return false;if(o[k]===false&&k==="allowListing")return false}
+  return true;
+}
+function normalize(raw){
+  const name=pick(raw,["username","modelName","name","nickname","displayName"],"Creator");
+  const id=pick(raw,["username","modelName","name","nickname","id"],"");
+  const image=pick(raw,["previewUrl","imageUrl","avatarUrl","snapshot","image","profileImage"],"");
+  const room=pick(raw,["roomUrl","profileUrl","url","link"],"");
+  const country=pick(raw,["country","countryName","location"],"");
+  const viewers=pick(raw,["viewers","viewersCount","users","numUsers"],"");
+  const tags=pick(raw,["tags","categories","category"],[]);
+  const tag=Array.isArray(tags)?(tags[0]||"Live"):String(tags||"Live");
+  return {name,id,image,room,country,viewers,tag};
+}
+function render(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const found=items.filter(x=>(category==="All"||String(x.tag).toLowerCase().includes(category.toLowerCase()))&&
+ (x.name+" "+x.country+" "+x.tag).toLowerCase().includes(q));
+ grid.innerHTML=found.length?found.map(x=>{
+ const safeImage=/^https:\/\//i.test(x.image)?'<img src="'+escapeAttr(x.image)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">':"";
+ const room=/^https:\/\//i.test(x.room)?x.room:"";
+ return '<article class="card"><div class="thumb" style="background:linear-gradient(135deg,#38233e,#995276)">'+safeImage+'<span class="live">LIVE</span>'+(x.viewers!==""?'<span class="viewers">◉ '+escapeHtml(String(x.viewers))+'</span>':"")+'</div><div class="info"><h3>'+escapeHtml(x.name)+'</h3><p>'+escapeHtml(x.country||"Online creator")+'</p><div class="info-foot"><span class="tag">'+escapeHtml(x.tag)+'</span>'+(room?'<a class="watch" rel="noopener noreferrer" target="_blank" href="'+escapeAttr(room)+'">VIEW ROOM ↗</a>':'<span class="watch">LIVE</span>')+'</div></div></article>'
+ }).join(""):'<div class="empty">No currently available creators match your search.</div>';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function escapeAttr(s){return escapeHtml(s)}
+async function loadLive(){
+ try{
+  const response=await fetch("/api/models",{headers:{"Accept":"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("Site API returned HTTP "+response.status);
+  const payload=await response.json();
+  const rows=Array.isArray(payload)?payload:(payload.models||payload.data||payload.results||[]);
+  if(!Array.isArray(rows))throw new Error("Unexpected API response format");
+  items=rows.filter(x=>x&&typeof x==="object"&&allowed(x)).map(normalize).filter(x=>x.name!=="Creator"||x.id);
+  render();
+  message.textContent=items.length?items.length+" creators currently returned by the connected API. Listings are filtered for privacy.":"The API responded, but no eligible live creators were returned.";
+  notice.querySelector("b").textContent=items.length?"Live directory connected":"No eligible live creators";
+ }catch(error){
+  items=[];render();
+  notice.querySelector("b").textContent="Live API not connected";
+  message.textContent="The secure /api/models endpoint is not responding yet. No sample profiles are shown. Configure the Cloudflare Worker proxy using the official Aggregators API endpoint and Bearer Token.";
+ }
+}
+document.getElementById("search").addEventListener("input",render);
 document.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.cat;document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("active",x.dataset.cat===category));render()}));
-document.getElementById("enter").onclick=()=>{document.getElementById("age").style.display="none";sessionStorage.setItem("age-ok","1")};document.getElementById("leave").onclick=()=>{document.querySelector(".agebox").innerHTML="<h2>Access unavailable</h2><p>This website is for adults aged 18 and over.</p>"};if(sessionStorage.getItem("age-ok"))document.getElementById("age").style.display="none";
-const overlay=document.getElementById("overlay");document.getElementById("adminOpen").onclick=()=>{overlay.classList.add("open");document.getElementById("rows").innerHTML=items.map((x,i)=>'<div class="row"><span>'+x.s[0]+'</span><label><input type="checkbox" data-i="'+i+'" '+(x.enabled?"checked":"")+'> Show</label></div>').join("");document.querySelectorAll("[data-i]").forEach(c=>c.onchange=()=>{items[+c.dataset.i].enabled=c.checked;render()})};document.getElementById("close").onclick=()=>overlay.classList.remove("open");overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove("open")};
+document.getElementById("enter").onclick=()=>{document.getElementById("age").style.display="none";sessionStorage.setItem("age-ok","1")};
+document.getElementById("leave").onclick=()=>{document.querySelector(".agebox").innerHTML="<h2>Access unavailable</h2><p>This website is for adults aged 18 and over.</p>"};
+if(sessionStorage.getItem("age-ok"))document.getElementById("age").style.display="none";
+const overlay=document.getElementById("overlay");
+document.getElementById("adminOpen").onclick=()=>{overlay.classList.add("open");document.getElementById("rows").innerHTML="<p style='font-size:11px;color:#aaa'>Admin controls require secure authentication and a database before production use.</p>"};
+document.getElementById("close").onclick=()=>overlay.classList.remove("open");
+overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove("open")};
+loadLive();
 </script></body></html>
