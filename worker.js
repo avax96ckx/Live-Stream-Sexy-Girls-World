@@ -70,9 +70,6 @@ export default {
     const upstream = new URL(API_URL);
     upstream.searchParams.set("userId", env.STRIPCASH_USER_ID);
     upstream.searchParams.set("tag", "girls");
-    upstream.searchParams.set("limit", "1000");
-    upstream.searchParams.set("status", "public");
-    upstream.searchParams.set("strict", "1");
 
     let response;
     try {
